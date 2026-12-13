@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import EmptyState from '@/components/shared/EmptyState';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import CaptureLocationButton from '@/components/field/CaptureLocationButton';
+import GoToClinicButton from '@/components/field/GoToClinicButton';
 import { useFieldLocation } from '@/components/field/FieldLocationProvider';
 import { cn } from '@/lib/utils';
 import type { ReportFormData, VisitFormEntry } from '@/pages/mr/NewReport';
@@ -250,6 +251,7 @@ export default function ReportStep3({ data, onChange, onNext, onBack, hideFooter
                   const hasVisit = !!data.visits[doc.id];
                   const visit = data.visits[doc.id];
                   const ui = user?.role === 'mr' ? spotForDoctor(doc, user.role, data.date, board.data, gps) : null
+                  const planned = board.data?.calls.find(call => call.doctor_id === doc.id)
                   const locked = ui != null && (ui.mode === 'away' || ui.mode === 'need_gps' || ui.mode === 'confirming' || ui.mode === 'not_on_plan')
                   return (
                     <div
@@ -320,6 +322,9 @@ export default function ReportStep3({ data, onChange, onNext, onBack, hideFooter
                           </span>
                         )}
                       </button>
+                      {planned?.has_location && planned.latitude != null && planned.longitude != null && (
+                        <GoToClinicButton lat={planned.latitude} lng={planned.longitude} />
+                      )}
                       {ui && (ui.mode === 'capture' || ui.mode === 'ready' || ui.mode === 'open') && (
                         <div className="flex shrink-0 flex-col gap-1">
                           {!board.data?.calls.some(c => c.doctor_id === doc.id && c.has_location) && (

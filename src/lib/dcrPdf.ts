@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable'
 import { toast } from 'sonner'
 import type { DailyReport, ReportVisit } from '@/types/database.types'
 import { formatDisplayDate } from '@/lib/dateUtils'
+import { formatIstClock } from '@/lib/fieldTrail'
 import { doctorTerritoryLabels } from '@/lib/doctorTerritory'
 
 const MARGIN = 36
@@ -50,7 +51,7 @@ function visitToRow(index: number, v: ReportVisit): string[] {
   const { territory, area } = territoryAndArea(v)
   return [
     String(index),
-    v.doctor?.full_name ?? '—',
+    `${v.doctor?.full_name ?? '—'}\n${formatIstClock(v.visited_at)}`,
     v.doctor?.speciality ?? '—',
     territory,
     area,

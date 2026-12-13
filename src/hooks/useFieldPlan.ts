@@ -225,19 +225,27 @@ export function useSetPlanAutoApprove() {
   })
 }
 
-export function useLocatedDoctorIds(doctorIds: string[]) {
+export function useDoctorLocationPins(doctorIds: string[]) {
   const key = [...doctorIds].sort().join(',')
   return useQuery({
-    queryKey: ['doctor-locations', key],
+    queryKey: ['doctor-location-pins', key],
     enabled: doctorIds.length > 0 && !!supabase,
+    staleTime: 60_000,
     queryFn: async () => {
-      if (!supabase) return new Set<string>()
+      const pins = new Map<string, { lat: number; lng: number }>()
+      if (!supabase || doctorIds.length === 0) return pins
       const { data, error } = await supabase
         .from('doctor_locations')
-        .select('doctor_id')
+        .select('doctor_id, latitude, longitude')
         .in('doctor_id', doctorIds)
       if (error) throw error
-      return new Set((data ?? []).map(row => row.doctor_id as string))
+      for (const row of data ?? []) {
+        const lat = row.latitude as number | null
+        const lng = row.longitude as number | null
+        if (lat == null || lng == null) continue
+        pins.set(row.doctor_id as string, { lat, lng })
+      }
+      return pins
     },
   })
 }

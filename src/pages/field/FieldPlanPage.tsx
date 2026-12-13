@@ -18,6 +18,7 @@ import { clearPageMemory, readPageMemory, writePageMemory } from '@/lib/pageMemo
 import {
   doctorNameOf,
   useClearDoctorLocation,
+  useDoctorLocationPins,
   useFieldDayBoard,
   usePlanAutoApproveSettings,
   useReviewFieldPlan,
@@ -27,6 +28,7 @@ import {
   useTeamFieldPlans,
   type TeamFieldPlan,
 } from '@/hooks/useFieldPlan'
+import GoToClinicButton from '@/components/field/GoToClinicButton'
 import { addDaysYmd, formatDisplayDate, todayInputDate } from '@/lib/dateUtils'
 import { PLAN_MAX_CALLS, PLAN_MIN_CALLS, SPOT_START_DATE, dailyPlanWindow } from '@/lib/spotWorking'
 import { cn } from '@/lib/utils'
@@ -120,6 +122,8 @@ export default function FieldPlanPage() {
 
   const dailyLocked = !priorityMode && (windowState !== 'open' || board.data?.plan_status === 'approved' || board.data?.plan_status === 'missed')
   const choices = (companions.data ?? []).filter(o => o.option_kind !== 'team_mr')
+  const doctorIds = useMemo(() => (doctors.data ?? []).map(d => d.id), [doctors.data])
+  const pins = useDoctorLocationPins(doctorIds)
   const visibleDoctors = (doctors.data ?? []).filter(d => {
     const q = query.trim().toLowerCase()
     if (!q) return true
@@ -260,6 +264,9 @@ export default function FieldPlanPage() {
                       <span className="block truncate text-sm font-semibold">{call.doctor_name}</span>
                       <span className="block truncate text-xs text-muted-foreground">{call.sub_area_name || call.speciality}</span>
                     </span>
+                    {call.has_location && call.latitude != null && call.longitude != null ? (
+                      <GoToClinicButton lat={call.latitude} lng={call.longitude} />
+                    ) : null}
                     {call.has_location ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
                         <MapPin className="h-3 w-3" />Saved
@@ -319,16 +326,20 @@ export default function FieldPlanPage() {
               <div className="space-y-2">
                 {visibleDoctors.map(doc => {
                   const on = selected.includes(doc.id)
+                  const pin = pins.data?.get(doc.id)
                   return (
-                    <button key={doc.id} type="button" onClick={() => toggleDoctor(doc.id)} className={cn('flex w-full items-center gap-3 rounded-2xl border p-3 text-left', on ? 'border-primary/40 bg-primary/5' : 'border-border/70 bg-card')}>
-                      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold', on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
-                        {on ? <Check className="h-4 w-4" /> : doc.full_name.slice(0, 1)}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{doc.full_name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{doc.speciality || doc.sub_area?.name}</span>
-                      </span>
-                    </button>
+                    <div key={doc.id} className={cn('flex w-full items-center gap-3 rounded-2xl border p-3 text-left', on ? 'border-primary/40 bg-primary/5' : 'border-border/70 bg-card')}>
+                      <button type="button" onClick={() => toggleDoctor(doc.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold', on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+                          {on ? <Check className="h-4 w-4" /> : doc.full_name.slice(0, 1)}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold">{doc.full_name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{doc.speciality || doc.sub_area?.name}</span>
+                        </span>
+                      </button>
+                      {pin ? <GoToClinicButton lat={pin.lat} lng={pin.lng} /> : null}
+                    </div>
                   )
                 })}
               </div>
@@ -369,6 +380,8 @@ function TeamPlans({ date, onDate, today, tomorrow }: { date: string; onDate: (d
   const { user } = useAuth()
   const team = useManagerMrs(user?.id ?? '')
   const [confirmDoctorId, setConfirmDoctorId] = useState<string | null>(null)
+  const locationIds = useMemo(() => (locations.data ?? []).map(row => row.doctor_id), [locations.data])
+  const pins = useDoctorLocationPins(locationIds)
 
   const byUser = useMemo(() => {
     const map = new Map<string, TeamFieldPlan[]>()
@@ -395,7 +408,9 @@ function TeamPlans({ date, onDate, today, tomorrow }: { date: string; onDate: (d
           <p className="text-xs leading-relaxed text-muted-foreground">
             Delete a location if it was captured in the wrong place. The MR can capture it again at the hospital.
           </p>
-          {(locations.data ?? []).map(row => (
+          {(locations.data ?? []).map(row => {
+            const pin = pins.data?.get(row.doctor_id)
+            return (
             <div key={row.doctor_id} className="flex items-center gap-3 rounded-xl border border-border/70 px-3 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{row.doctor_name}</span>
@@ -403,6 +418,7 @@ function TeamPlans({ date, onDate, today, tomorrow }: { date: string; onDate: (d
                   {row.captured_by_name ? `Captured by ${row.captured_by_name}` : 'Captured'}
                 </span>
               </span>
+              {pin ? <GoToClinicButton lat={pin.lat} lng={pin.lng} /> : null}
               <Button
                 type="button"
                 size="sm"
@@ -426,7 +442,8 @@ function TeamPlans({ date, onDate, today, tomorrow }: { date: string; onDate: (d
                 {confirmDoctorId === row.doctor_id ? 'Confirm delete' : 'Delete location'}
               </Button>
             </div>
-          ))}
+            )
+          })}
         </section>
       )}
       {rows.map(mr => {

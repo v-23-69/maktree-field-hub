@@ -14,6 +14,7 @@ import type { ReportVisit } from '@/types/database.types';
 import { ChevronDown, Pill, Download, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDisplayDate } from '@/lib/dateUtils';
+import { formatIstClock } from '@/lib/fieldTrail';
 import { leaveCategoryLabel } from '@/lib/leaveLabels';
 import { meetingTypeLabel, reportKindLabel } from '@/lib/dcrLabels';
 import { useAuth } from '@/hooks/useAuth';
@@ -321,7 +322,8 @@ export default function ReportDetail() {
                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">{area}</Badge>
                               </div>
                               <p className="text-xs text-muted-foreground">
-                                {doc?.speciality ?? ''}
+                                {formatIstClock(visit.visited_at)}
+                                {doc?.speciality ? ` · ${doc.speciality}` : ''}
                                 {territory !== '—' ? ` · ${territory}` : ''}
                               </p>
                             </div>

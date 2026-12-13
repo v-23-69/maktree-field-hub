@@ -22,6 +22,7 @@ import type { ReportVisit } from '@/types/database.types';
 import { Download, ChevronDown, Pill, MapPin, CalendarRange } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDisplayDate, lastDayOfMonthYyyyMmDd, monthDateRangeForSql } from '@/lib/dateUtils';
+import { formatIstClock } from '@/lib/fieldTrail';
 import { withPdfGenerationProgress } from '@/lib/dcrPdfAsync';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
@@ -794,7 +795,8 @@ export default function ManagerReports() {
                                       </Badge>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                      {doc?.speciality ?? ''}
+                                      {formatIstClock(visit.visited_at)}
+                                      {doc?.speciality ? ` · ${doc.speciality}` : ''}
                                     </p>
                                   </div>
                                   <ChevronDown
