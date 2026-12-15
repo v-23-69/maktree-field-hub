@@ -17,6 +17,7 @@ import NotificationProvider from "@/components/shared/NotificationProvider";
 import { FieldLocationProvider } from "@/components/field/FieldLocationProvider";
 import NativeSplashGate from "@/components/shared/NativeSplashGate";
 import { lazyPage } from "@/lib/lazyPage";
+import { scheduleStaleRecoveryReset } from "@/lib/recoverStaleApp";
 import { readLastRoute, writeLastRoute } from "@/lib/pageMemory";
 import type { UserRole } from "@/types/database.types";
 
@@ -127,6 +128,11 @@ function RememberRoute() {
   return null;
 }
 
+function StaleRecoveryReset() {
+  useEffect(() => scheduleStaleRecoveryReset(), []);
+  return null;
+}
+
 const App = () => (
   <ThemeProvider>
     <QueryClientProvider client={queryClient}>
@@ -135,6 +141,7 @@ const App = () => (
         <AuthProvider>
           <NativeSplashGate />
           <AppUpdateNotice />
+          <StaleRecoveryReset />
           <HashRouter>
           <RememberRoute />
           <EmployeeBirthdayProvider>

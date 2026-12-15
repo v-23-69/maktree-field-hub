@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { reportError } from '@/lib/observability'
+import { isStaleChunkError, recoverStaleApp } from '@/lib/recoverStaleApp'
 
 interface Props {
   children: ReactNode
@@ -23,6 +24,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     void reportError(error, { scope: 'root' })
+    if (isStaleChunkError(error)) void recoverStaleApp()
     if (import.meta.env.DEV) {
       console.error('ErrorBoundary:', error, info.componentStack)
     }
@@ -40,8 +42,9 @@ export default class ErrorBoundary extends Component<Props, State> {
             type="button"
             className="mt-6 touch-target rounded-lg"
             onClick={() => {
-              this.setState({ hasError: false, message: '' })
-              window.location.reload()
+              void recoverStaleApp().then((reloading) => {
+                if (!reloading) window.location.reload()
+              })
             }}
           >
             Refresh

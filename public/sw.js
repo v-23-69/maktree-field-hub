@@ -1,6 +1,18 @@
 /* Maktree Field Hub — app-shell + static asset caching for PWA installability & speed */
-const SHELL_CACHE = "maktree-shell-v11";
-const ASSET_CACHE = "maktree-assets-v3";
+const SHELL_CACHE = "maktree-shell-v12";
+const ASSET_CACHE = "maktree-assets-v4";
+
+function isCodeAsset(url) {
+  return url.pathname.endsWith(".js") || url.pathname.endsWith(".mjs") || url.pathname.endsWith(".css");
+}
+
+function isUsableAsset(response, url) {
+  if (!response || !response.ok) return false;
+  const type = (response.headers.get("content-type") || "").toLowerCase();
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".mjs")) return type.includes("javascript");
+  if (url.pathname.endsWith(".css")) return type.includes("css");
+  return !type.includes("text/html");
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -63,16 +75,20 @@ self.addEventListener("fetch", (event) => {
   if (cacheable) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
+        const cache = await caches.open(ASSET_CACHE);
+        const cached = await cache.match(request);
+        const cachedOk = cached && (!isCodeAsset(url) || isUsableAsset(cached, url));
+        if (cached && !cachedOk) await cache.delete(request);
         try {
           const response = await fetch(request);
-          if (response && response.ok) {
-            const cache = await caches.open(ASSET_CACHE);
+          if (response && isUsableAsset(response, url)) {
             cache.put(request, response.clone());
+            return response;
           }
+          if (cachedOk) return cached;
           return response;
         } catch {
+          if (cachedOk) return cached;
           return Response.error();
         }
       })(),
